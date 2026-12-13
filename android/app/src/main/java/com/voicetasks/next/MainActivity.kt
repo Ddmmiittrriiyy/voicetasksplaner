@@ -41,6 +41,7 @@ class MainActivity:Activity(){
 
     override fun onCreate(b:Bundle?){
         super.onCreate(b)
+        AlarmService.ensureAlarmChannel(this)
         web=WebView(this)
         setContentView(web)
 
@@ -106,6 +107,7 @@ class MainActivity:Activity(){
 
     fun startVoiceRecognition(language:String){
         runOnUiThread{
+            if(pendingVoiceLanguage!=null) return@runOnUiThread
             if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
                 pendingVoiceLanguage=language
                 requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),REQ_AUDIO)
@@ -130,6 +132,7 @@ class MainActivity:Activity(){
                 override fun onBufferReceived(buffer:ByteArray?){}
                 override fun onEndOfSpeech(){}
                 override fun onError(error:Int){
+                    if(pendingVoiceLanguage==null)return
                     if(error==SpeechRecognizer.ERROR_CLIENT ||
                        error==SpeechRecognizer.ERROR_SERVER ||
                        error==SpeechRecognizer.ERROR_SERVER_DISCONNECTED){
@@ -139,6 +142,7 @@ class MainActivity:Activity(){
                     }
                 }
                 override fun onResults(results:Bundle?){
+                    if(pendingVoiceLanguage==null)return
                     val text=results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     if(text.isNullOrBlank()) sendVoiceError(0) else sendVoiceResult(text)
                 }
@@ -158,7 +162,6 @@ class MainActivity:Activity(){
         }
 
         try{
-            speechRecognizer?.cancel()
             speechRecognizer?.startListening(intent)
         }catch(_:Exception){
             startVoiceFallback(language)
@@ -172,7 +175,7 @@ class MainActivity:Activity(){
             putExtra(RecognizerIntent.EXTRA_LANGUAGE,language)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,language)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1)
-            putExtra(RecognizerIntent.EXTRA_PROMPT,"Говорите")
+            putExtra(RecognizerIntent.EXTRA_PROMPT,AppLanguage.label(this@MainActivity,"Говорите","Говоріть","Speak now"))
         }
         try{
             startActivityForResult(intent,REQ_VOICE_FALLBACK)
@@ -238,9 +241,9 @@ class MainActivity:Activity(){
                     contentResolver.openOutputStream(uri)?.use{
                         it.write((pendingExportJson?:"[]").toByteArray(Charsets.UTF_8))
                     }
-                    Toast.makeText(this,"Экспорт сохранён",Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this,AppLanguage.label(this,"Экспорт сохранён","Експорт збережено","Export saved"),Toast.LENGTH_SHORT).show()
                 }catch(_:Exception){
-                    Toast.makeText(this,"Не удалось сохранить экспорт",Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this,AppLanguage.label(this,"Не удалось сохранить экспорт","Не вдалося зберегти експорт","Could not save export"),Toast.LENGTH_SHORT).show()
                 }finally{
                     pendingExportJson=null
                 }
@@ -251,7 +254,7 @@ class MainActivity:Activity(){
                     val js="window.voiceTasksImportJson && window.voiceTasksImportJson("+JSONObject.quote(json)+");"
                     web.evaluateJavascript(js,null)
                 }catch(_:Exception){
-                    Toast.makeText(this,"Не удалось прочитать файл",Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this,AppLanguage.label(this,"Не удалось прочитать файл","Не вдалося прочитати файл","Could not read the file"),Toast.LENGTH_SHORT).show()
                 }
             }
         }

@@ -25,7 +25,7 @@ class AlarmActivity:Activity(){
             android.view.WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON
         )
 
-        val text=intent.getStringExtra(AlarmService.EXTRA_TEXT)?:"Задача"
+        val text=intent.getStringExtra(AlarmService.EXTRA_TEXT)?:AppLanguage.label(this,"Задача","Завдання","Task")
 
         val box=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL
@@ -50,8 +50,9 @@ class AlarmActivity:Activity(){
         }
 
         val stop=Button(this).apply{
-            this.text="ОТКЛЮЧИТЬ"
+            this.text=AppLanguage.label(this@AlarmActivity,"ОТКЛЮЧИТЬ","ВИМКНУТИ","STOP")
             setOnClickListener{
+                AlarmStore.record(this@AlarmActivity,intent.getStringExtra(AlarmService.EXTRA_ID)?:"","stopped")
                 stopService(Intent(this@AlarmActivity,AlarmService::class.java))
                 finish()
             }

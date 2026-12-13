@@ -17,6 +17,19 @@ class AlarmService:Service(){
         const val EXTRA_TEXT="text"
         private const val CHANNEL_ID="voice_tasks2_alarm"
         private const val NOTIFICATION_ID=7101
+        fun ensureAlarmChannel(c:Context){
+            val nm=c.getSystemService(NotificationManager::class.java)
+            val channel=NotificationChannel(CHANNEL_ID,
+                AppLanguage.label(c,"Будильники Voice Tasks","Будильники Voice Tasks","Voice Tasks alarms"),
+                NotificationManager.IMPORTANCE_HIGH).apply{
+                description=AppLanguage.label(c,"Точные будильники задач","Точні будильники завдань","Scheduled task alarms")
+                lockscreenVisibility=Notification.VISIBILITY_PUBLIC
+                setSound(null,null)
+                enableVibration(false)
+                setBypassDnd(true)
+            }
+            nm.createNotificationChannel(channel)
+        }
     }
 
     private var activeTaskId:String?=null
@@ -26,12 +39,13 @@ class AlarmService:Service(){
 
     override fun onCreate(){
         super.onCreate()
-        createNotificationChannel()
+        ensureAlarmChannel(this)
     }
 
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         when(intent?.action){
             ACTION_STOP -> {
+                activeTaskId?.let { AlarmStore.record(this,it,"stopped") }
                 stopAlarm()
                 return START_NOT_STICKY
             }
@@ -42,12 +56,16 @@ class AlarmService:Service(){
         }
 
         val id=intent?.getStringExtra(EXTRA_ID)?:""
-        val text=intent?.getStringExtra(EXTRA_TEXT)?:"Задача"
+        val text=intent?.getStringExtra(EXTRA_TEXT)?:AppLanguage.label(this,"Задача","Завдання","Task")
 
         activeTaskId=id
         acquireWakeLock()
         startForeground(NOTIFICATION_ID,buildAlarmNotification(id,text))
+        AlarmStore.record(this,id,"notification_started")
         startAlarmSound()
+        val playing=try{player?.isPlaying==true}catch(_:Exception){false}
+        AlarmStore.record(this,id,if(playing)"sound_started" else "sound_failed")
+        if(playing) AlarmStore.markTriggered(this,id)
         startVibration()
 
         return START_NOT_STICKY
@@ -81,7 +99,7 @@ class AlarmService:Service(){
 
         return Notification.Builder(this,CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Voice Tasks")
+            .setContentTitle("Voice Tasks 2")
             .setContentText(text)
             .setCategory(Notification.CATEGORY_ALARM)
             .setPriority(Notification.PRIORITY_MAX)
@@ -90,26 +108,8 @@ class AlarmService:Service(){
             .setAutoCancel(false)
             .setContentIntent(fullScreenPending)
             .setFullScreenIntent(fullScreenPending,true)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel,"ОТКЛЮЧИТЬ",stopPending)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel,AppLanguage.label(this,"ОТКЛЮЧИТЬ","ВИМКНУТИ","STOP"),stopPending)
             .build()
-    }
-
-    private fun createNotificationChannel(){
-        if(Build.VERSION.SDK_INT>=26){
-            val nm=getSystemService(NotificationManager::class.java)
-            val channel=NotificationChannel(
-                CHANNEL_ID,
-                "Будильники Voice Tasks",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply{
-                description="Точные будильники задач"
-                lockscreenVisibility=Notification.VISIBILITY_PUBLIC
-                setSound(null,null)
-                enableVibration(false)
-                setBypassDnd(true)
-            }
-            nm.createNotificationChannel(channel)
-        }
     }
 
     private fun startAlarmSound(){
