@@ -430,3 +430,8 @@ html[data-theme='dark'] .alarmIconBtn.missed{color:#FFD166;border-color:#FFD166;
 .permissionRow button{max-width:48%;padding:7px;background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:8px;}
 #permissionOverlay .modal{max-height:85vh;overflow-y:auto;}
 #permissionClose{width:100%;margin-top:12px;}
+
+#journalOverlay .modal{max-height:85vh;overflow-y:auto;}
+#journalClose{width:100%;margin-top:12px;}
+.journalRow{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere;}
+.journalRow small{color:var(--muted);font-size:11px;}

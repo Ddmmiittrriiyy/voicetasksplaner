@@ -34,6 +34,7 @@ function setLang(code){
   localStorage.setItem(LANG_KEY, code);
 }
 const UI_TRANSLATIONS={"Голосовые задачи 2":["Голосові завдання 2","Voice Tasks 2"],"Активные":["Активні","Active"],"Выполненные":["Виконані","Completed"],"Удалить все выполненные":["Видалити всі виконані","Delete all completed"],"Пока пусто. Скажите или напишите задачу ниже.":["Поки порожньо. Скажіть або напишіть завдання нижче.","No tasks yet. Say or type a task below."],"Голосовой ввод":["Голосове введення","Voice input"],"Добавить":["Додати","Add"],"Редактировать задачу":["Редагувати завдання","Edit task"],"Текст":["Текст","Text"],"Дата":["Дата","Date"],"Время (необязательно)":["Час (необов’язково)","Time (optional)"],"Будильник сработает в дату и время задачи.":["Будильник спрацює в дату й час завдання.","The alarm will ring at the task date and time."],"Отмена":["Скасувати","Cancel"],"Сохранить":["Зберегти","Save"],"Удалить все выполненные?":["Видалити всі виконані?","Delete all completed tasks?"],"Все выполненные задачи будут удалены. Действие нельзя отменить.":["Усі виконані завдання буде видалено. Цю дію не можна скасувати.","All completed tasks will be deleted. This cannot be undone."],"Удалить все":["Видалити всі","Delete all"],"Удалить задачу?":["Видалити завдання?","Delete task?"],"Действие нельзя отменить.":["Цю дію не можна скасувати.","This cannot be undone."],"Удалить":["Видалити","Delete"],"Меню":["Меню","Menu"],"Экспорт в файл":["Експорт у файл","Export to file"],"Импорт из файла":["Імпорт із файлу","Import from file"],"Версия приложения":["Версія застосунку","App version"],"Сейчас":["Зараз","Now"],"без времени":["без часу","no time"],"Редактировать":["Редагувати","Edit"],"Вернуть":["Повернути","Restore"],"Выполнено":["Виконано","Complete"],"Будильник активен — отключить":["Будильник активний — вимкнути","Alarm on — turn off"],"Будильник сработал — изменить задачу":["Будильник спрацював — змінити завдання","Alarm triggered — edit task"],"Будильник выключен — изменить просроченную задачу":["Будильник вимкнений — змінити прострочене завдання","Alarm off — edit overdue task"],"Активировать будильник":["Активувати будильник","Enable alarm"],"⏰ Будильник активен — отключить":["⏰ Будильник активний — вимкнути","⏰ Alarm on — turn off"],"⏰ Активировать будильник":["⏰ Активувати будильник","⏰ Enable alarm"],"Для будильника нужно указать будущее время. Задача сохранена.":["Для будильника вкажіть майбутній час. Завдання збережено.","An alarm needs a future time. Task saved."],"Для будильника укажите дату и время задачи":["Для будильника вкажіть дату й час завдання","Set the task date and time for an alarm"],"Без названия":["Без назви","Untitled"],"Будильник отключён: нет даты или времени":["Будильник вимкнено: немає дати або часу","Alarm disabled: date or time missing"],"Выполненные задачи удалены":["Виконані завдання видалено","Completed tasks deleted"],"Задача добавлена":["Завдання додано","Task added"],"Голос недоступен. Введите задачу текстом.":["Голос недоступний. Введіть завдання текстом.","Voice unavailable. Type your task instead."],"Не удалось распознать голос":["Не вдалося розпізнати голос","Speech recognition failed"],"Голосовой ввод не поддерживается этим браузером":["Голосове введення не підтримується цим браузером","Voice input is not supported by this browser"],"Включить светлую тему":["Увімкнути світлу тему","Switch to light theme"],"Включить тёмную тему":["Увімкнути темну тему","Switch to dark theme"],"Светлая тема":["Світла тема","Light theme"],"Тёмная тема":["Темна тема","Dark theme"],"Импорт завершён. Будильники отключены.":["Імпорт завершено. Будильники вимкнено.","Import complete. Alarms disabled."],"Не удалось прочитать файл":["Не вдалося прочитати файл","Could not read the file"],"Время прошло — срабатывание не подтверждено":["Час минув — спрацювання не підтверджено","Time passed — alarm not confirmed"],"Проверка разрешений":["Перевірка дозволів","Permissions check"],"Микрофон":["Мікрофон","Microphone"],"Уведомления":["Сповіщення","Notifications"],"Точные будильники":["Точні будильники","Exact alarms"],"Полноэкранный сигнал":["Повноекранний сигнал","Full-screen alarm"],"Без ограничений батареи":["Без обмежень батареї","Unrestricted battery"],"Приоритет уведомлений будильника":["Пріоритет сповіщень будильника","Alarm notification priority"],"Разрешено":["Дозволено","Allowed"],"Проверить настройки":["Перевірити налаштування","Check settings"],"Закрыть":["Закрити","Close"],"Некоторые разрешения ограничены":["Деякі дозволи обмежено","Some permissions are restricted"],"Настройки Android могут ограничивать сигналы.":["Налаштування Android можуть обмежувати сигнали.","Android settings may restrict alarms."]};
+Object.assign(UI_TRANSLATIONS,{"Журнал будильников":["Журнал будильників","Alarm log"],"Событий пока нет":["Подій поки немає","No events yet"],"Запланирован точно":["Заплановано точно","Exact alarm scheduled"],"Запланирован приблизительно":["Заплановано приблизно","Inexact alarm scheduled"],"Не удалось запланировать будильник":["Не вдалося запланувати будильник","Could not schedule alarm"],"Сигнал получен Android":["Сигнал отримано Android","Alarm received by Android"],"Уведомление передано Android":["Сповіщення передано Android","Notification submitted to Android"],"Запуск звука подтверждён":["Запуск звуку підтверджено","Sound playback started"],"Не удалось запустить звук":["Не вдалося запустити звук","Sound playback failed"],"Не удалось запустить службу":["Не вдалося запустити службу","Alarm service could not start"],"Отменён":["Скасовано","Cancelled"],"Остановлен":["Зупинено","Stopped"],"Уточните дату или время":["Уточніть дату або час","Check the date or time"],"Будильник выключен: укажите будущее время":["Будильник вимкнено: вкажіть майбутній час","Alarm off: choose a future time"],"Текст задачи не изменён":["Текст завдання не змінено","Task text unchanged"]});
 function tr(key){const v=UI_TRANSLATIONS[key];return v ? (getLang()==='uk'?v[0]:getLang()==='en'?v[1]:key) : key;}
 
 /* ---------- Разбор фразы: дата / время / текст (RU / UK / EN) ---------- */
@@ -64,11 +65,10 @@ function addTask({date, time, text, activateAlarm=false}){
   const task = { id: uid(), date:date || toISODate(new Date()), time, text, done: false, alarmEnabled, alarmTriggered: false, createdAt: Date.now() };
   tasks.push(task);
   saveTasks(tasks);
-  if(alarmEnabled) scheduleNativeAlarm(task);
+  if(alarmEnabled && !scheduleNativeAlarm(task)){task.alarmEnabled=false;saveTasks(tasks);}
   // Порядок задач не меняем: render() по-прежнему сортирует строго по дате/времени.
   // После добавления только прокручиваем экран к новой карточке и кратко подсвечиваем её.
   render({ focusTaskId: task.id });
-  if(activateAlarm && !alarmEnabled) showToast(tr("Для будильника нужно указать будущее время. Задача сохранена."));
   return task;
 }
 function updateTask(id, patch){
@@ -99,11 +99,11 @@ function toggleDone(id){
 function normalizeTask(t){ if(typeof t.alarmEnabled!=='boolean')t.alarmEnabled=false; if(typeof t.alarmTriggered!=='boolean')t.alarmTriggered=false; return t; }
 tasks.forEach(normalizeTask);
 function taskAlarmTimestamp(t){ if(!t||!t.date||!t.time)return null; const d=new Date(`${t.date}T${t.time}:00`); return Number.isNaN(d.getTime())?null:d.getTime(); }
-function scheduleNativeAlarm(t){ if(!hasNativeAlarm()||!t||!t.alarmEnabled)return false; const ts=taskAlarmTimestamp(t); if(!ts)return false; const b=getAndroidBridge(); try{ if(typeof b.scheduleAlarm==='function'){b.scheduleAlarm(String(t.id),String(t.text||''),Number(ts));return true;} if(typeof b.setAlarm==='function'){b.setAlarm(String(t.id),String(t.text||''),String(t.date),String(t.time));return true;} }catch(e){console.error(e)} return false; }
+function scheduleNativeAlarm(t){ if(!hasNativeAlarm()||!t||t.done||!t.alarmEnabled)return false; const ts=taskAlarmTimestamp(t); if(!ts||ts<=Date.now())return false; const b=getAndroidBridge(); try{ if(typeof b.scheduleAlarm==='function'){b.scheduleAlarm(String(t.id),String(t.text||''),Number(ts));return true;} if(typeof b.setAlarm==='function'){b.setAlarm(String(t.id),String(t.text||''),String(t.date),String(t.time));return true;} }catch(e){console.error(e)} return false; }
 function cancelNativeAlarm(x){ if(!hasNativeAlarm())return false; const id=typeof x==='object'?x.id:x,b=getAndroidBridge(); try{ if(typeof b.cancelAlarm==='function'){b.cancelAlarm(String(id));return true;} }catch(e){console.error(e)} return false; }
-function setAlarmEnabled(id,enabled){ const t=tasks.find(x=>x.id===id); if(!t)return false; normalizeTask(t); if(enabled){ if(!t.date||!t.time){showToast(tr("Для будильника укажите дату и время задачи"));return false;} const ts=taskAlarmTimestamp(t); if(!ts||ts<=Date.now()){openEdit(t);return false;} t.alarmEnabled=true;t.alarmTriggered=false;saveTasks(tasks);scheduleNativeAlarm(t); }else{ cancelNativeAlarm(t);t.alarmEnabled=false;t.alarmTriggered=false;saveTasks(tasks); } render();return true; }
-window.voiceTasksAlarmTriggered=function(taskId){const t=tasks.find(x=>String(x.id)===String(taskId));if(!t)return;normalizeTask(t);t.alarmTriggered=true;saveTasks(tasks);render();};
-function syncNativeTriggeredAlarms(){ if(!hasNativeAlarm())return; const b=getAndroidBridge(); if(!b||typeof b.getTriggeredAlarmIds!=='function')return; try{ const ids=JSON.parse(String(b.getTriggeredAlarmIds()||'[]')); let changed=false; ids.forEach(id=>{const t=tasks.find(x=>String(x.id)===String(id));if(t){normalizeTask(t);if(!t.alarmTriggered||t.alarmEnabled){t.alarmTriggered=true;t.alarmEnabled=false;changed=true;}}}); if(changed){saveTasks(tasks);render();} }catch(e){console.error(e)} }
+function setAlarmEnabled(id,enabled){ const t=tasks.find(x=>x.id===id); if(!t||t.done)return false; normalizeTask(t); if(enabled){ if(!t.date||!t.time){showToast(tr("Для будильника укажите дату и время задачи"));return false;} const ts=taskAlarmTimestamp(t); if(!ts||ts<=Date.now()){openEdit(t);return false;} t.alarmEnabled=true;t.alarmTriggered=false;saveTasks(tasks);if(!scheduleNativeAlarm(t)){t.alarmEnabled=false;saveTasks(tasks);showToast(tr("Не удалось запланировать будильник"));} }else{ cancelNativeAlarm(t);t.alarmEnabled=false;t.alarmTriggered=false;saveTasks(tasks); } render();return true; }
+window.voiceTasksAlarmTriggered=function(taskId){const t=tasks.find(x=>String(x.id)===String(taskId));if(!t||t.done||!t.alarmEnabled)return;normalizeTask(t);t.alarmEnabled=false;t.alarmTriggered=true;saveTasks(tasks);render();};
+function syncNativeTriggeredAlarms(){ if(!hasNativeAlarm())return; const b=getAndroidBridge(); if(!b||typeof b.getTriggeredAlarmIds!=='function')return; try{ const ids=JSON.parse(String(b.getTriggeredAlarmIds()||'[]')); let changed=false; ids.forEach(id=>{const t=tasks.find(x=>String(x.id)===String(id));if(t&&!t.done&&t.alarmEnabled){normalizeTask(t);if(!t.alarmTriggered||t.alarmEnabled){t.alarmTriggered=true;t.alarmEnabled=false;changed=true;}}}); if(changed){saveTasks(tasks);render();} }catch(e){console.error(e)} }
 window.addEventListener('focus',()=>setTimeout(syncNativeTriggeredAlarms,100));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(syncNativeTriggeredAlarms,100);});
 setTimeout(syncNativeTriggeredAlarms,700);
@@ -412,8 +412,8 @@ function openEdit(t){
   editText.value = t.text;
   editDate.value = t.date || '';
   editTime.value = t.time || '';
-  normalizeTask(t); editingAlarmEnabled=!!t.alarmEnabled;
-  if(alarmEditor) alarmEditor.classList.toggle('hidden',!hasNativeAlarm());
+  normalizeTask(t); editingAlarmEnabled=!t.done&&!!t.alarmEnabled;
+  if(alarmEditor) alarmEditor.classList.toggle('hidden',!hasNativeAlarm()||t.done);
   updateAlarmEditorButton();
   modalOverlay.classList.remove('hidden');
 }
@@ -434,11 +434,11 @@ document.getElementById('modalSave').onclick=()=>{
   t.date=editDate.value||null;
   t.time=editTime.value||null;
   t.text=editText.value.trim()||tr("Без названия");
-  t.alarmEnabled=hasNativeAlarm()?!!editingAlarmEnabled:false;
+  t.alarmEnabled=hasNativeAlarm()&&!t.done?!!editingAlarmEnabled:false;
 
-  if(t.alarmEnabled&&(!t.date||!t.time)){
+  if(t.alarmEnabled&&(!t.date||!t.time||taskAlarmTimestamp(t)<=Date.now())){
     t.alarmEnabled=false;
-    showToast(tr("Будильник отключён: нет даты или времени"));
+    showToast(tr("Будильник выключен: укажите будущее время"));
   }
 
   // Красный означает исторический факт срабатывания.
@@ -450,7 +450,7 @@ document.getElementById('modalSave').onclick=()=>{
   else t.alarmTriggered=wasTriggered;
 
   saveTasks(tasks);
-  if(t.alarmEnabled)scheduleNativeAlarm(t);
+  if(t.alarmEnabled&&!scheduleNativeAlarm(t)){t.alarmEnabled=false;saveTasks(tasks);showToast(tr('Не удалось запланировать будильник'));}
   render({focusTaskId:t.id,centerEdited:true});
   modalOverlay.classList.add('hidden');
   editingId=null;
@@ -506,8 +506,13 @@ function submitPhrase(raw){
   if(!raw || !raw.trim()) return;
   const parsed = parsePhrase(raw);
   const task=addTask(parsed);
-  if(parsed.needsReview){openEdit(task);return;}
-  if(!parsed.activateAlarm || (parsed.time && taskAlarmTimestamp({...parsed})>Date.now())) showToast(tr("Задача добавлена"));
+  if(parsed.needsReview){openEdit(task);showToast(tr("Уточните дату или время"));return;}
+  if(parsed.activateAlarm&&!task.alarmEnabled){
+    if(!task.time || taskAlarmTimestamp(task)<=Date.now()){openEdit(task);showToast(tr("Для будильника нужно указать будущее время. Задача сохранена."));}
+    else showToast(tr("Не удалось запланировать будильник"));
+    return;
+  }
+  showToast(tr("Задача добавлена"));
 }
 sendBtn.onclick = () => { submitPhrase(textInput.value); textInput.value=''; };
 textInput.addEventListener('keydown', e=>{
@@ -528,6 +533,7 @@ function applyLangUI(){
   textInput.placeholder = PLACEHOLDERS[lang] || PLACEHOLDERS.ru;
   if(recognition) recognition.lang = currentLangCfg().code;
   document.documentElement.lang=lang;
+  const bridge=getAndroidBridge();if(bridge && typeof bridge.setUiLanguage==='function')bridge.setUiLanguage(lang);
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=tr(el.dataset.i18n);});
   document.querySelectorAll('[data-i18n-title]').forEach(el=>{el.title=tr(el.dataset.i18nTitle);el.setAttribute('aria-label',el.title);});
   document.title=tr("Голосовые задачи 2");
@@ -718,6 +724,26 @@ function updatePermissionPanel(){
     }
   }catch(e){console.error(e);}
 }
+function openAlarmJournal(){
+  const bridge=getAndroidBridge(),rows=document.getElementById('journalRows');
+  rows.replaceChildren();
+  const labels={scheduled_exact:'Запланирован точно',scheduled_inexact:'Запланирован приблизительно',schedule_failed:'Не удалось запланировать будильник',received:'Сигнал получен Android',notification_started:'Уведомление передано Android',sound_started:'Запуск звука подтверждён',sound_failed:'Не удалось запустить звук',service_failed:'Не удалось запустить службу',cancelled:'Отменён',stopped:'Остановлен'};
+  let events=[];
+  try{if(bridge&&typeof bridge.getAlarmJournal==='function')events=JSON.parse(bridge.getAlarmJournal());}catch(e){console.error(e);}
+  if(!events.length){const p=document.createElement('p');p.textContent=tr('Событий пока нет');rows.appendChild(p);}
+  for(const entry of events.slice(-50).reverse()){
+    const item=document.createElement('div');item.className='journalRow';
+    const stamp=document.createElement('small');stamp.textContent=new Date(entry.at).toLocaleString(currentLangCfg().code);item.appendChild(stamp);
+    const label=document.createElement('strong');label.textContent=tr(labels[entry.event]||entry.event);item.appendChild(label);
+    const task=tasks.find(t=>String(t.id)===String(entry.id));
+    if(task){const caption=document.createElement('span');caption.textContent=task.text;item.appendChild(caption);}
+    rows.appendChild(item);
+  }
+  document.getElementById('journalOverlay').classList.remove('hidden');
+  document.getElementById('menu').classList.add('hidden');
+}
+document.getElementById('journalBtn').onclick=openAlarmJournal;
+document.getElementById('journalClose').onclick=()=>document.getElementById('journalOverlay').classList.add('hidden');
 function openPermissionPanel(){updatePermissionPanel();document.getElementById('permissionOverlay').classList.remove('hidden');document.getElementById('menu').classList.add('hidden');}
 document.getElementById('permissionBtn').onclick=openPermissionPanel;
 document.getElementById('permissionBanner').onclick=openPermissionPanel;

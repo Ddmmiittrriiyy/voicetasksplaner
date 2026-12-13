@@ -98,6 +98,7 @@
 <button id="themeBtn" class="themeBtn" aria-label="Переключить тему" title="Переключить тему">☾</button>
 <button id="menuBtn" data-i18n-title="Меню" class="menuBtn" aria-label="Меню">⋮</button>
 <div id="menu" class="menu hidden">
+  <button id="journalBtn" data-i18n="Журнал будильников">Журнал будильников</button>
   <button id="permissionBtn" data-i18n="Проверка разрешений">Проверка разрешений</button>
   <button id="exportBtn" data-i18n="Экспорт в файл">Экспорт в файл</button>
   <button id="importBtn" data-i18n="Импорт из файла">Импорт из файла</button>
@@ -111,6 +112,13 @@
     <p data-i18n="Настройки Android могут ограничивать сигналы.">Настройки Android могут ограничивать сигналы.</p>
     <div id="permissionRows"></div>
     <button id="permissionClose" class="btnPrimary" data-i18n="Закрыть">Закрыть</button>
+  </div>
+</div>
+<div id="journalOverlay" class="overlay hidden">
+  <div class="modal">
+    <h2 data-i18n="Журнал будильников">Журнал будильников</h2>
+    <div id="journalRows"></div>
+    <button id="journalClose" class="btnPrimary" data-i18n="Закрыть">Закрыть</button>
   </div>
 </div>
 <script src="parser-v21.js"></script>
