@@ -61,6 +61,13 @@ const LANGS = {
 };
 
 
+// Explicit weekday forms prevent "средство" and similar nouns being mistaken for dates.
+const WEEKDAY_FORMS={
+ru:['воскресенье|воскресенья','понедельник|понедельника','вторник|вторника','среда|среду|среды','четверг|четверга','пятница|пятницу|пятницы','суббота|субботу|субботы'],
+uk:['неділя|неділю|неділі','понеділок|понеділка','вівторок|вівторка','середа|середу|середи','четвер|четверга','п[’\\x27]ятниця|п[’\\x27]ятницю|п[’\\x27]ятниці','субота|суботу|суботи'],
+en:['sunday','monday','tuesday','wednesday','thursday','friday','saturday']
+};
+const UK_HOUR_FORMS=['першій','другій','третій','четвертій','п’ятій','шостій','сьомій','восьмій','дев’ятій','десятій','одинадцятій','дванадцятій'];
 const DAYPART={
 ru:[['morning','с\\s+утра|утром|утра'],['afternoon','после\\s+обеда|днём|днем|дня'],['evening','вечером|вечера'],['night','ночью|ночи']],
 uk:[['morning','зранку|вранці|ранку'],['afternoon','після\\s+обіду|вдень|дня'],['evening','увечері|ввечері|вечора'],['night','вночі|уночі|ночі']],
@@ -100,7 +107,7 @@ function alarm(text,lang){
 }
 function number(token,lang,cfg){
   if(/^\d+(?:\.\d+)?$/.test(token))return Number(token);
-  const t=norm(token);return WORDS[lang][t]??cfg.hourWords[token.toLowerCase()]??cfg.hourWords[t];
+  const t=norm(token);const form=lang==='uk'?UK_HOUR_FORMS.findIndex(x=>norm(x)===t)+1:0;return form|| (WORDS[lang][t]??cfg.hourWords[token.toLowerCase()]??cfg.hourWords[t]);
 }
 function ordinal(token,lang){
   if(/^\d/.test(token))return parseInt(token,10);
@@ -111,6 +118,8 @@ function relative(text,lang,cfg,now){
   let p=lang==='en'?'in\\s+'+nums+'\\s+(minutes?|mins?|hours?|hrs?|days?|weeks?|fortnights?)':lang==='uk'?'(?:через|за)\\s+'+nums+'\\s+(хвилин[аиу]?|годин[аиу]?|дн(?:і|ів|я)|день|тиж(?:день|ні|нів))':'через\\s+'+nums+'\\s+(минут[уыа]?|час(?:а|ов)?|д(?:ень|ня|ней)|недел(?:ю|и|ь))';
   let m=text.match(wb(p));
   if(!m){
+    const hour=text.match(wb(lang==='ru'?'через\\s+час':lang==='uk'?'(?:через|за)\\s+годину':'in\\s+an?\\s+hour'));
+    if(hour){const d=new Date(now.getTime()+3600000);return {match:hour,date:iso(d),time:hhmm(d)};}
     const special=lang==='en'?'in\\s+a\\s+fortnight|this\\s+day\\s+next\\s+week':lang==='uk'?'за\\s+півгодини|через\\s+півгодини|за\\s+тиждень|через\\s+тиждень':'через\\s+полчаса|через\\s+неделю';
     m=text.match(wb(special));if(!m)return null;
     const k=norm(m[0]);if(/полчаса|півгодини/.test(k)){const d=new Date(now.getTime()+1800000);return {match:m,date:iso(d),time:hhmm(d)};}
@@ -122,6 +131,15 @@ function relative(text,lang,cfg,now){
     const d=new Date(now.getTime()+n*factor);return {match:m,date:iso(d),time:hhmm(d)};
   }
   return {match:m,date:iso(days(now,n*(/^(?:fortnight)/.test(unit)?14:/^(?:week|недел|тиж)/.test(unit)?7:1))),time:null};
+}
+function irishHolidays(y){
+  const firstMonday=m=>{const d=new Date(y,m-1,1);return days(d,(8-d.getDay())%7);};
+  const october=new Date(y,9,31);
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,z=Math.floor((a+11*h+22*l)/451),v=h+l-7*z+114;
+  const easter=new Date(y,Math.floor(v/31)-1,v%31+1);
+  const list=[new Date(y,0,1),new Date(y,2,17),days(easter,1),firstMonday(5),firstMonday(6),firstMonday(8),days(october,-((october.getDay()+6)%7)),new Date(y,11,25),new Date(y,11,26)];
+  if(y>=2023){const feb=new Date(y,1,1);list.push(feb.getDay()===5?feb:firstMonday(2));}
+  return list;
 }
 function calendar(text,lang,cfg,now){
   const today=new Date(now);today.setHours(0,0,0,0);
@@ -150,12 +168,29 @@ function calendar(text,lang,cfg,now){
   if(m)return make(ordinal(m[1],lang),cfg.months[m[2].toLowerCase()],m[3]?Number(m[3]):null,m);
   m=text.match(wb('(?:on\\s+)?('+cfg.monthsList+')\\s+(?:the\\s+)?'+dtoken+yearSuffix));
   if(m)return make(ordinal(m[2],lang),cfg.months[m[1].toLowerCase()],m[3]?Number(m[3]):null,m);
+  if(lang==='en'){
+    // Irish/British "Friday week", "a week on Friday", "tomorrow week".
+    m=text.match(wb('tomorrow\\s+week'));if(m)return {date:iso(days(today,8)),match:m};
+    for(let i=0;i<7;i++){
+      const name=WEEKDAY_FORMS.en[i],match=text.match(wb('(?:(?:a|one)\\s+week\\s+(?:on\\s+)?'+name+'|'+name+'\\s+week)'));
+      if(match)return {date:iso(days(today,((i-today.getDay()+7)%7||7)+7)),match};
+    }
+    // Official Irish public holiday rules, not UK substitute holidays.
+    // Source: https://www.workplacerelations.ie/en/what_you_should_know/public-holidays/
+    m=text.match(wb('(?:the\\s+)?(?:next\\s+)?bank\\s+holiday(?:\\s+monday)?'));
+    if(m){
+      const monday=/monday/i.test(m[0]);
+      const dates=[...irishHolidays(today.getFullYear()),...irishHolidays(today.getFullYear()+1)]
+        .filter(d=>d>=today&&(!monday||d.getDay()===1)).sort((a,b)=>a-b);
+      if(dates.length)return {date:iso(dates[0]),match:m};
+    }
+  }
   const relativeDays=lang==='en'?[['(?:the\\s+)?day\\s+after\\s+tomorrow',2],['tomorrow',1],['today|tonight',0]]:lang==='uk'?[['післязавтра',2],['завтра',1],['сьогодні',0]]:[['послезавтра',2],['завтра',1],['сегодня',0]];
   for(const [p,n] of relativeDays){m=text.match(wb(p));if(m)return {date:iso(days(today,n)),match:m,tonight:n===0&&norm(m[0])==='tonight'};}
   const next=lang==='en'?'next':lang==='uk'?'наступн[а-яіїєґ]+':'следующ[а-яё]+';
   const coming=lang==='en'?'this\\s+coming|this|coming':lang==='uk'?'найближч[а-яіїєґ]+|цього|цієї|цю':'ближайш[а-яё]+|эт[а-яё]+';
   for(const w of cfg.weekdays){
-    m=text.match(wb('(?:(?:'+cfg.weekdayPrep+')\\s+)?(?:(?:('+next+'|'+coming+'))\\s+)?('+w.stem+cfg.weekdayCharClass+'*)'));
+    m=text.match(wb('(?:(?:'+cfg.weekdayPrep+')\\s+)?(?:(?:('+next+'|'+coming+'))\\s+)?('+WEEKDAY_FORMS[lang][w.dow]+')'));
     if(m){
       const offset=(w.dow-today.getDay()+7)%7;
       const isNext=m[1]&&wb(next).test(m[1]);
@@ -180,12 +215,14 @@ function convertHour(h,part,meridiem,raw,cfg,ambiguous){
   return h;
 }
 function clock(text,lang,cfg,tonight){
-  const part=dayPart(text,lang,tonight), tokens='(\\d{1,2}|'+cfg.hourWordsList+')', pre='(?:'+cfg.prep+'\\s+)?';
+  const part=dayPart(text,lang,tonight), tokens='(\\d{1,2}|'+cfg.hourWordsList+(lang==='uk'?'|'+alternation(UK_HOUR_FORMS):'')+')', pre='(?:'+cfg.prep+'\\s+)?';
   const ampm='(?:\\s*(am|pm|a\\.m\\.|p\\.m\\.))?';
   let m,h,min,spoken=false;
   if(lang==='en'){
     m=text.match(wb(pre+'(?:half\\s+(?:past\\s+)?|(?:a\\s+)?quarter\\s+(past|to)\\s+)'+tokens+ampm));
-    if(m){h=number(m[2],lang,cfg);min=m[1]?15:30;const direction=m[1]&&m[1].toLowerCase();if(direction==='to'){h=h===1?12:h-1;min=45;}spoken=true;return finish(m,h,min,m[3],String(m[2]),spoken);}
+    if(m){h=number(m[2],lang,cfg);min=m[1]?15:30;const direction=m[1]&&m[1].toLowerCase();let mer=m[3];if(direction==='to'){if(h===12&&mer)mer=mer.replace(/\./g,'').toLowerCase()==='am'?'pm':'am';h=h===1?12:h-1;min=45;}spoken=true;return finish(m,h,min,mer,String(m[2]),spoken);}
+    m=text.match(wb(pre+'(\\d{1,2}|five|ten|twenty|twenty[\\s-]+five)\\s+(past|to)\\s+'+tokens+ampm));
+    if(m){min=/twenty[\s-]+five/i.test(m[1])?25:number(m[1],lang,cfg);h=number(m[3],lang,cfg);let mer=m[4];if(m[2].toLowerCase()==='to'){if(h===12&&mer)mer=mer.replace(/\./g,'').toLowerCase()==='am'?'pm':'am';h=h===1?12:h-1;min=60-min;}return finish(m,h,min,mer,String(m[3]),true);}
   }else if(lang==='ru'){
     const ord='('+alternation(ORD.ru.slice(0,12))+')';
     m=text.match(wb('(?:в\\s+)?пол\\s*'+ord));if(m){h=ordinal(m[1],lang)-1||12;return finish(m,h,30,null,String(h),true);}
@@ -228,7 +265,7 @@ function parse(raw,lang='ru',now=new Date()){
     else if(t&&(t.ambiguous||t.invalid))review=true;
   }
   // With a vague day part preserve the user's words, never invent a time.
-  let title=clean(text);if(!title)title=clean(cmd.text)||({ru:'Задача',uk:'Завдання',en:'Task'}[lang]);
+  let title=clean(text);if(!title)title=({ru:'Задача',uk:'Завдання',en:'Task'}[lang]);
   title=title.charAt(0).toUpperCase()+title.slice(1);
   return {date,time,text:title,activateAlarm:cmd.enabled&&!review,needsReview:review};
 }
