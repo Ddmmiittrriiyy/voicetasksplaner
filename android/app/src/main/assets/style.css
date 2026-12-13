@@ -422,3 +422,11 @@ body{
 .doneToolbar{padding:10px 14px 0;flex:0 0 auto}
 .deleteAllDoneBtn{width:100%;border:1px solid var(--danger);border-radius:12px;padding:10px 14px;background:transparent;color:var(--danger);font-size:14px;font-weight:600}
 .deleteAllDoneBtn:active{transform:scale(.99)}
+
+.alarmIconBtn.missed{color:#B97700;border-color:#B97700;}
+html[data-theme='dark'] .alarmIconBtn.missed{color:#FFD166;border-color:#FFD166;}
+.permissionBanner{background:var(--surface2);color:var(--text);border:0;border-bottom:1px solid var(--line);padding:8px;font-size:12px;}
+.permissionRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;font-size:13px;}
+.permissionRow button{max-width:48%;padding:7px;background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:8px;}
+#permissionOverlay .modal{max-height:85vh;overflow-y:auto;}
+#permissionClose{width:100%;margin-top:12px;}
