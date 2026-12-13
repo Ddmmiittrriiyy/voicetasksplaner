@@ -2,6 +2,11 @@ package com.voicetasks.next
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.os.PowerManager
+import android.provider.Settings
+import android.net.Uri
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -22,6 +27,8 @@ import java.util.Locale
 class MainActivity:Activity(){
     companion object{
         private const val REQ_AUDIO=100
+        private const val REQ_SETUP_AUDIO=102
+        private const val REQ_NOTIFICATIONS=101
         private const val REQ_IMPORT=2001
         private const val REQ_EXPORT=2002
         private const val REQ_VOICE_FALLBACK=2003
@@ -50,15 +57,51 @@ class MainActivity:Activity(){
         web.settings.allowFileAccess=false
         web.addJavascriptInterface(AndroidBridge(this),"AndroidBridge")
 
-        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),REQ_AUDIO)
-        }
-
-        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),101)
-        }
-
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        val setup=getSharedPreferences("setup_v21",MODE_PRIVATE)
+        if(!setup.getBoolean("runtimeRequested",false)){
+            setup.edit().putBoolean("runtimeRequested",true).apply()
+            if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),REQ_SETUP_AUDIO)
+            }else requestNotificationPermission()
+        }
+    }
+
+    private fun requestNotificationPermission(){
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),REQ_NOTIFICATIONS)
+        }
+    }
+
+    fun permissionStatus():String {
+        val am=getSystemService(AlarmManager::class.java)
+        val nm=getSystemService(NotificationManager::class.java)
+        val pm=getSystemService(PowerManager::class.java)
+        val channel=nm.getNotificationChannel("voice_tasks2_alarm")
+        return JSONObject()
+            .put("microphone",checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)
+            .put("notifications",nm.areNotificationsEnabled())
+            .put("exact",Build.VERSION.SDK_INT<31 || am.canScheduleExactAlarms())
+            .put("fullscreen",Build.VERSION.SDK_INT<34 || nm.canUseFullScreenIntent())
+            .put("batteryUnrestricted",pm.isIgnoringBatteryOptimizations(packageName))
+            .put("alarmChannel",channel==null || channel.importance>=NotificationManager.IMPORTANCE_HIGH)
+            .toString()
+    }
+
+    fun openPermissionSetting(kind:String){
+        runOnUiThread{
+            val uri=Uri.parse("package:"+packageName)
+            val target=when(kind){
+                "exact" -> if(Build.VERSION.SDK_INT>=31) Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,uri) else null
+                "fullscreen" -> if(Build.VERSION.SDK_INT>=34) Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,uri) else null
+                "notifications","alarmChannel" -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName)
+                "batteryUnrestricted" -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,uri)
+            }
+            if(target!=null) try{startActivity(target)}catch(_:Exception){
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,uri))
+            }
+        }
     }
 
     fun startVoiceRecognition(language:String){
@@ -216,14 +259,16 @@ class MainActivity:Activity(){
 
     override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+        if(requestCode==REQ_SETUP_AUDIO){
+            requestNotificationPermission()
+            return
+        }
         if(requestCode==REQ_AUDIO){
-            if(grantResults.isNotEmpty() && grantResults[0]==PackageManager.PERMISSION_GRANTED){
-                val lang=pendingVoiceLanguage ?: Locale.getDefault().toLanguageTag()
-                pendingVoiceLanguage=null
-                startVoiceRecognitionGranted(lang)
-            }else{
-                pendingVoiceLanguage=null
-                sendVoiceError(-3)
+            val lang=pendingVoiceLanguage
+            pendingVoiceLanguage=null
+            if(lang!=null){
+                if(grantResults.firstOrNull()==PackageManager.PERMISSION_GRANTED) startVoiceRecognitionGranted(lang)
+                else sendVoiceError(-3)
             }
         }
     }

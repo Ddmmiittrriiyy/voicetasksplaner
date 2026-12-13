@@ -4,7 +4,7 @@
 
 const STORAGE_KEY = 'voiceTasks2_v1';
 const THEME_KEY = 'voiceTasks2_theme_v1';
-const PLANNER_VERSION = '2.0.0-dev1';
+const PLANNER_VERSION = '2.1.0-dev1';
 function getAndroidBridge(){ return (window.AndroidBridge && typeof window.AndroidBridge === 'object') ? window.AndroidBridge : null; }
 function hasNativeAlarm(){ const b=getAndroidBridge(); return !!(b && (typeof b.scheduleAlarm==='function' || typeof b.setAlarm==='function')); }
 function getAndroidCoreVersion(){ const b=getAndroidBridge(); if(!b) return null; try{ if(typeof b.getCoreVersion==='function') return String(b.getCoreVersion()||'').trim()||null; }catch(e){} return null; }
