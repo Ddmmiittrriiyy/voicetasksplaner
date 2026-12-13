@@ -10,7 +10,6 @@ class AlarmReceiver:BroadcastReceiver(){
 
         if(id.isBlank() || AlarmStore.all(c).none { it.id==id }) return
         AlarmStore.remove(c,id)
-        AlarmStore.record(c,id,"received")
 
         val serviceIntent=Intent(c,AlarmService::class.java).apply{
             action=AlarmService.ACTION_START
@@ -22,7 +21,6 @@ class AlarmReceiver:BroadcastReceiver(){
             if(Build.VERSION.SDK_INT>=26) c.startForegroundService(serviceIntent)
             else c.startService(serviceIntent)
         }catch(_:Exception){
-            AlarmStore.record(c,id,"service_failed")
         }
     }
 }

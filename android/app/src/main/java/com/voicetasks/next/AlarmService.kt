@@ -45,7 +45,6 @@ class AlarmService:Service(){
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         when(intent?.action){
             ACTION_STOP -> {
-                activeTaskId?.let { AlarmStore.record(this,it,"stopped") }
                 stopAlarm()
                 return START_NOT_STICKY
             }
@@ -61,10 +60,8 @@ class AlarmService:Service(){
         activeTaskId=id
         acquireWakeLock()
         startForeground(NOTIFICATION_ID,buildAlarmNotification(id,text))
-        AlarmStore.record(this,id,"notification_started")
         startAlarmSound()
         val playing=try{player?.isPlaying==true}catch(_:Exception){false}
-        AlarmStore.record(this,id,if(playing)"sound_started" else "sound_failed")
         if(playing) AlarmStore.markTriggered(this,id)
         startVibration()
 

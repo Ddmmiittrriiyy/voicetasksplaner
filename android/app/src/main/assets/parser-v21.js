@@ -13,13 +13,12 @@ const LANGS = {
     weekdayCharClass: '[а-яё]',
     weekdayPrep: 'во?',
     today:'сегодня', tomorrow:'завтра', dayAfterTomorrow:'послезавтра',
-    prep: 'во?', // "в"/"во"
+    prep: '(?:во?|на)', // "в"/"во"
     meridiem: {'утра':'am','дня':'pm','вечера':'pm','ночи':'am','днем':'pm','днём':'pm'},
     meridiemWords: 'утра|дня|вечера|ночи|днем|днём',
     hourWords: {'один':1,'одну':1,'два':2,'две':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,'одиннадцать':11,'двенадцать':12},
     hourWordsList: 'один|одну|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать',
     hourNoun: 'час(?:а|ов)?',
-    ambiguousAfternoonMax: 7,
   },
   uk: {
     code: 'uk-UA', label: 'UA',
@@ -32,13 +31,12 @@ const LANGS = {
     weekdayCharClass: "[а-яіїєґ'’]",
     weekdayPrep: '(?:у|в)',
     today:'сьогодні', tomorrow:'завтра', dayAfterTomorrow:'післязавтра',
-    prep: '(?:об|о)',
+    prep: '(?:об|о|на)',
     meridiem: {'ранку':'am','дня':'pm','вечора':'pm','ночі':'am'},
     meridiemWords: 'ранку|дня|вечора|ночі',
     hourWords: {'одна':1,'два':2,'дві':2,'три':3,'чотири':4,'п’ять':5,"п'ять":5,'шість':6,'сім':7,'вісім':8,'дев’ять':9,"дев'ять":9,'десять':10,'одинадцять':11,'дванадцять':12},
     hourWordsList: "одна|два|дві|три|чотири|п[’']ять|шість|сім|вісім|дев[’']ять|десять|одинадцять|дванадцять",
     hourNoun: 'годин(?:а|и|і|у)?',
-    ambiguousAfternoonMax: 7,
   },
   en: {
     code: 'en-IE', label: 'EN',
@@ -56,7 +54,6 @@ const LANGS = {
     hourWords: {'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12},
     hourWordsList: 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve',
     hourNoun: "(?:o(?:'|\\s*)clock|hours?)",
-    ambiguousAfternoonMax: 7,
   }
 };
 
@@ -158,7 +155,7 @@ function calendar(text,lang,cfg,now){
   };
   // Date with slashes/dots. Do not steal a decimal clock after a time preposition.
   let m=text.match(wb('(\\d{1,2})[./](\\d{1,2})(?:[./](\\d{2,4}))?'));
-  if(m && !new RegExp('(?:^|\\s)(?:'+cfg.prep+')\\s*$','iu').test(text.slice(0,m.index)) && (m[3]||Number(m[2])<=12)){
+  if(m && (m[3] || !new RegExp('(?:^|\\s)(?:'+cfg.prep+')\\s*$','iu').test(text.slice(0,m.index))) && (m[3]||Number(m[2])<=12)){
     return make(Number(m[1]),Number(m[2]),m[3]?Number(m[3]):null,m);
   }
   const dtoken='(\\d{1,2}(?:st|nd|rd|th)?|'+alternation(ORD[lang])+')';
@@ -211,7 +208,6 @@ function convertHour(h,part,meridiem,raw,cfg,ambiguous){
     return h%12+(['afternoon','evening'].includes(part.kind)?12:0);
   }
   if(ambiguous&&h>=1&&h<=12)return null;
-  if(h>=1&&h<=cfg.ambiguousAfternoonMax&&!/^0/.test(raw))return h+12;
   return h;
 }
 function clock(text,lang,cfg,tonight){
@@ -225,8 +221,8 @@ function clock(text,lang,cfg,tonight){
     if(m){min=/twenty[\s-]+five/i.test(m[1])?25:number(m[1],lang,cfg);h=number(m[3],lang,cfg);let mer=m[4];if(m[2].toLowerCase()==='to'){if(h===12&&mer)mer=mer.replace(/\./g,'').toLowerCase()==='am'?'pm':'am';h=h===1?12:h-1;min=60-min;}return finish(m,h,min,mer,String(m[3]),true);}
   }else if(lang==='ru'){
     const ord='('+alternation(ORD.ru.slice(0,12))+')';
-    m=text.match(wb('(?:в\\s+)?пол\\s*'+ord));if(m){h=ordinal(m[1],lang)-1||12;return finish(m,h,30,null,String(h),true);}
-    m=text.match(wb('(?:в\\s+)?без\\s+четверти\\s+'+tokens));if(m){h=number(m[1],lang,cfg)-1||12;return finish(m,h,45,null,String(h),true);}
+    m=text.match(wb('(?:(?:в|на)\\s+)?пол\\s*'+ord));if(m){h=ordinal(m[1],lang)-1||12;return finish(m,h,30,null,String(h),true);}
+    m=text.match(wb('(?:(?:в|на)\\s+)?без\\s+четверти\\s+'+tokens));if(m){h=number(m[1],lang,cfg)-1||12;return finish(m,h,45,null,String(h),true);}
   }else{
     const uord=['першу','другу','третю','четверту','п’яту','шосту','сьому','восьму','дев’яту','десяту','одинадцяту','дванадцяту'];
     m=text.match(wb('(?:о\\s+|об\\s+)?(пів|чверть)\\s+на\\s+('+alternation(uord)+')'));
@@ -236,7 +232,11 @@ function clock(text,lang,cfg,tonight){
   }
   const noon=lang==='en'?'(?:at\\s+)?(?:noon|midday|midnight)':lang==='uk'?'(?:о\\s+|об\\s+)?(?:полудні|опівдні|опівночі)':'(?:в\\s+)?(?:полдень|полночь)';
   m=text.match(wb(noon));if(m)return {match:m,time:/midnight|опівночі|полночь/i.test(m[0])?'00:00':'12:00',part};
-  m=text.match(wb(pre+'(\\d{1,2})[:.](\\d{2})'+ampm));
+  m=text.match(wb(pre+'(\\d{1,2})[:.\\-–](\\d{2})'+ampm));
+  if(m)return finish(m,Number(m[1]),Number(m[2]),m[3],m[1],false);
+  // Speech engines sometimes transcribe a clock as two numbers separated by a space.
+  // Require a time preposition for this form to avoid stealing ordinary task numbers.
+  m=text.match(wb(cfg.prep+'\\s+(\\d{1,2})\\s+(\\d{2})'+ampm));
   if(m)return finish(m,Number(m[1]),Number(m[2]),m[3],m[1],false);
   m=text.match(wb(pre+tokens+'\\s*(am|pm|a\\.m\\.|p\\.m\\.)'));if(m)return finish(m,number(m[1],lang,cfg),0,m[2],m[1],false);
   const noun=cfg.hourNoun?'(?:\\s+'+cfg.hourNoun+')?':'';
@@ -265,7 +265,7 @@ function parse(raw,lang='ru',now=new Date()){
     else if(t&&(t.ambiguous||t.invalid))review=true;
   }
   // With a vague day part preserve the user's words, never invent a time.
-  let title=clean(text);if(!title)title=({ru:'Задача',uk:'Завдання',en:'Task'}[lang]);
+  let title=clean(text);if(!title)title=cmd.enabled?({ru:'Будильник',uk:'Будильник',en:'Alarm'}[lang]):({ru:'Задача',uk:'Завдання',en:'Task'}[lang]);
   title=title.charAt(0).toUpperCase()+title.slice(1);
   return {date,time,text:title,activateAlarm:cmd.enabled&&!review,needsReview:review};
 }

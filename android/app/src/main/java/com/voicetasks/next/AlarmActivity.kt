@@ -52,7 +52,6 @@ class AlarmActivity:Activity(){
         val stop=Button(this).apply{
             this.text=AppLanguage.label(this@AlarmActivity,"ОТКЛЮЧИТЬ","ВИМКНУТИ","STOP")
             setOnClickListener{
-                AlarmStore.record(this@AlarmActivity,intent.getStringExtra(AlarmService.EXTRA_ID)?:"","stopped")
                 stopService(Intent(this@AlarmActivity,AlarmService::class.java))
                 finish()
             }

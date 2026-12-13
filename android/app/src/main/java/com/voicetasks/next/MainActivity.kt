@@ -22,6 +22,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.widget.Toast
 import org.json.JSONObject
+import java.util.Locale
 
 class MainActivity:Activity(){
     companion object{
@@ -36,11 +37,12 @@ class MainActivity:Activity(){
     private lateinit var web:WebView
     private var speechRecognizer:SpeechRecognizer?=null
     private var pendingVoiceLanguage:String?=null
-    private var voiceFallbackOpen=false
     private var pendingExportJson:String?=null
 
     override fun onCreate(b:Bundle?){
         super.onCreate(b)
+        // Remove only the obsolete event journal; retain alarms and task storage.
+        deleteSharedPreferences("voice_tasks_alarm_journal")
         AlarmService.ensureAlarmChannel(this)
         web=WebView(this)
         setContentView(web)
@@ -107,98 +109,74 @@ class MainActivity:Activity(){
 
     fun startVoiceRecognition(language:String){
         runOnUiThread{
-            if(pendingVoiceLanguage!=null || voiceFallbackOpen) return@runOnUiThread
-            val selected=VoiceRecognitionPolicy.primaryLanguage(language)
+            if(pendingVoiceLanguage!=null) return@runOnUiThread
             if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
-                pendingVoiceLanguage=selected
+                pendingVoiceLanguage=language
                 requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),REQ_AUDIO)
                 return@runOnUiThread
             }
-            startVoiceRecognitionGranted(selected)
+            startVoiceRecognitionGranted(language)
         }
-    }
-
-    private fun releaseVoiceRecognizer(){
-        val old=speechRecognizer
-        speechRecognizer=null
-        try{old?.destroy()}catch(_:Exception){}
-    }
-
-    private fun voiceIntent(language:String)=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply{
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE,language)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,language)
-        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1)
-        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,false)
-        if(Build.VERSION.SDK_INT>=34) putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION,false)
     }
 
     private fun startVoiceRecognitionGranted(language:String){
-        releaseVoiceRecognizer()
-        pendingVoiceLanguage=language
-        val available=try{SpeechRecognizer.isRecognitionAvailable(this)}catch(_:Exception){false}
-        if(!available){
-            startVoiceFallback(VoiceRecognitionPolicy.externalLanguage(language))
+        if(!SpeechRecognizer.isRecognitionAvailable(this)){
+            startVoiceFallback(language)
             return
         }
 
-        try{
-            val recognizer=SpeechRecognizer.createSpeechRecognizer(this)
-            speechRecognizer=recognizer
-            recognizer.setRecognitionListener(object:RecognitionListener{
+        if(speechRecognizer==null){
+            speechRecognizer=SpeechRecognizer.createSpeechRecognizer(this)
+            speechRecognizer?.setRecognitionListener(object:RecognitionListener{
                 override fun onReadyForSpeech(params:Bundle?){}
                 override fun onBeginningOfSpeech(){}
                 override fun onRmsChanged(rmsdB:Float){}
                 override fun onBufferReceived(buffer:ByteArray?){}
                 override fun onEndOfSpeech(){}
                 override fun onError(error:Int){
-                    if(speechRecognizer!==recognizer || pendingVoiceLanguage!=language || voiceFallbackOpen)return
-                    handleNativeVoiceFailure(language,error)
+                    if(pendingVoiceLanguage==null)return
+                    if(error==SpeechRecognizer.ERROR_CLIENT ||
+                       error==SpeechRecognizer.ERROR_SERVER ||
+                       error==SpeechRecognizer.ERROR_SERVER_DISCONNECTED){
+                        startVoiceFallback(pendingVoiceLanguage ?: Locale.getDefault().toLanguageTag())
+                    }else{
+                        sendVoiceError(error)
+                    }
                 }
                 override fun onResults(results:Bundle?){
-                    if(speechRecognizer!==recognizer || pendingVoiceLanguage!=language || voiceFallbackOpen)return
+                    if(pendingVoiceLanguage==null)return
                     val text=results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                    if(text.isNullOrBlank()){
-                        sendVoiceError(0)
-                    }else if(!VoiceRecognitionPolicy.acceptsTranscript(language,text)){
-                        val next=VoiceRecognitionPolicy.nextNativeLanguage(language)
-                        if(next!=null){
-                            Toast.makeText(this@MainActivity,"Please repeat in English",Toast.LENGTH_SHORT).show()
-                            startVoiceRecognitionGranted(next)
-                        }else sendVoiceError(SpeechRecognizer.ERROR_NO_MATCH)
-                    }else sendVoiceResult(text)
+                    if(text.isNullOrBlank()) sendVoiceError(0) else sendVoiceResult(text)
                 }
                 override fun onPartialResults(partialResults:Bundle?){}
                 override fun onEvent(eventType:Int,params:Bundle?){}
             })
-            recognizer.startListening(voiceIntent(language))
+        }
+
+        pendingVoiceLanguage=language
+
+        val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply{
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE,language)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,language)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,false)
+        }
+
+        try{
+            speechRecognizer?.startListening(intent)
         }catch(_:Exception){
-            handleNativeVoiceFailure(language,SpeechRecognizer.ERROR_CLIENT)
+            startVoiceFallback(language)
         }
     }
 
-    private fun handleNativeVoiceFailure(language:String,error:Int){
-        val engineFailure=error==SpeechRecognizer.ERROR_CLIENT ||
-            error==SpeechRecognizer.ERROR_SERVER ||
-            error==SpeechRecognizer.ERROR_SERVER_DISCONNECTED
-        val languageFailure=VoiceRecognitionPolicy.isEnglish(language) &&
-            (error==SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
-             error==SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
-        if(engineFailure || languageFailure){
-            val next=VoiceRecognitionPolicy.nextNativeLanguage(language)
-            if(next!=null){
-                Toast.makeText(this,"Please repeat in English",Toast.LENGTH_SHORT).show()
-                startVoiceRecognitionGranted(next)
-            }else startVoiceFallback(VoiceRecognitionPolicy.externalLanguage(language))
-        }else sendVoiceError(error)
-    }
-
     private fun startVoiceFallback(language:String){
-        if(voiceFallbackOpen)return
-        releaseVoiceRecognizer()
         pendingVoiceLanguage=language
-        voiceFallbackOpen=true
-        val intent=voiceIntent(language).apply{
+        val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply{
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE,language)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,language)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1)
             putExtra(RecognizerIntent.EXTRA_PROMPT,AppLanguage.label(this@MainActivity,"Говорите","Говоріть","Speak now"))
         }
         try{
@@ -211,16 +189,12 @@ class MainActivity:Activity(){
     }
 
     private fun sendVoiceResult(text:String){
-        releaseVoiceRecognizer()
-        voiceFallbackOpen=false
         pendingVoiceLanguage=null
         val js="window.startVoiceResult && window.startVoiceResult("+JSONObject.quote(text)+");"
         runOnUiThread{ web.evaluateJavascript(js,null) }
     }
 
     private fun sendVoiceError(code:Int){
-        releaseVoiceRecognizer()
-        voiceFallbackOpen=false
         pendingVoiceLanguage=null
         runOnUiThread{ web.evaluateJavascript("window.startVoiceError && window.startVoiceError("+code+");",null) }
     }
@@ -251,13 +225,9 @@ class MainActivity:Activity(){
         super.onActivityResult(requestCode,resultCode,data)
 
         if(requestCode==REQ_VOICE_FALLBACK){
-            val language=pendingVoiceLanguage
-            if(!voiceFallbackOpen || language==null)return
             if(resultCode==RESULT_OK){
                 val text=data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-                if(text.isNullOrBlank()) sendVoiceError(0)
-                else if(!VoiceRecognitionPolicy.acceptsTranscript(language,text)) sendVoiceError(SpeechRecognizer.ERROR_NO_MATCH)
-                else sendVoiceResult(text)
+                if(text.isNullOrBlank()) sendVoiceError(0) else sendVoiceResult(text)
             }else{
                 sendVoiceError(-4)
             }
@@ -309,9 +279,8 @@ class MainActivity:Activity(){
     }
 
     override fun onDestroy(){
-        pendingVoiceLanguage=null
-        voiceFallbackOpen=false
-        releaseVoiceRecognizer()
+        speechRecognizer?.destroy()
+        speechRecognizer=null
         super.onDestroy()
     }
 
